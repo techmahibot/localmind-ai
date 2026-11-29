@@ -28,6 +28,14 @@ The application runs an LLM locally using Ollama and allows multiple users conne
 | Communication | REST API |
 | Network | Local Area Network (LAN) |
 
+## Team Contributions
+
+| Team member | Responsibility | Work in this project |
+|---|---|---|
+| Mahi Manjari Singh | Backend development and model integration | Built the FastAPI endpoints for chat, streaming, summarization, grammar, document uploads, authentication, and health checks; integrated Ollama and added backend tests. |
+| Chavi makana | Frontend development | Built the React interface for chat, account access, document uploads and questions, summaries, writing tools, and model selection. |
+| Kumari Shristi | Database and account storage | Worked on database connectivity and persistent storage for user accounts, conversations, and messages, using local SQLite for offline use and PostgreSQL for the optional hosted demo. |
+
 ## System Architecture
 
 User → React Frontend → FastAPI Backend → Ollama → Qwen 2.5 3B → Generated Response
