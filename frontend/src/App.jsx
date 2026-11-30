@@ -1407,7 +1407,7 @@ function ImprovePanel({ model }) {
 
   return (
     <div className="view-inner">
-      <ViewHead title="Improve text" subtitle="Fix grammar, change the tone, or tidy up the structure." />
+      <ViewHead title="Improve" subtitle="Fix grammar, change the tone, or tidy up the structure." />
       <section className="panel scroll">
         {file ? (
           <FileChip file={file} onRemove={clearFile} />
