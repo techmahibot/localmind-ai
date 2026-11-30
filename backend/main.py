@@ -54,6 +54,7 @@ MAX_HISTORY_MESSAGES = 20
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_MESSAGE_CHARS = 12000
 SESSION_COOKIE = "localmind_session"
+HOSTED_GOOGLE_CLIENT_ID = "529323709098-keavloqb5apiouivgvgohvpu2hiu9epi.apps.googleusercontent.com"
 
 SYSTEM_PROMPT = (
     "You are LocalMind AI, an offline AI assistant. "
@@ -273,8 +274,13 @@ async def login(credentials: LoginRequest, response: Response):
 
 @app.get("/api/auth/google/config")
 async def google_config():
-    client_id = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+    client_id = google_client_id()
     return {"enabled": bool(client_id), "client_id": client_id}
+
+
+def google_client_id():
+    return (os.environ.get("GOOGLE_CLIENT_ID") or
+            (HOSTED_GOOGLE_CLIENT_ID if os.environ.get("VERCEL") else "")).strip()
 
 
 class GoogleCredential(BaseModel):
@@ -283,7 +289,7 @@ class GoogleCredential(BaseModel):
 
 @app.post("/api/auth/google")
 async def google_login(request: GoogleCredential, response: Response):
-    client_id = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+    client_id = google_client_id()
     if not client_id:
         raise HTTPException(503, "Google sign-in is not configured.")
     try:

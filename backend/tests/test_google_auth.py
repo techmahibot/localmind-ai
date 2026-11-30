@@ -36,6 +36,12 @@ class GoogleAuthTests(unittest.IsolatedAsyncioTestCase):
             "username": "Mahi", "password": "a-long-password"
         })).status_code, 201)
 
+    async def test_hosted_google_client_id_is_public_and_optional_locally(self):
+        os.environ["VERCEL"] = "1"
+        config = (await self.client.get("/api/auth/google/config")).json()
+        self.assertTrue(config["enabled"])
+        self.assertEqual(config["client_id"], main.HOSTED_GOOGLE_CLIENT_ID)
+
     async def test_google_account_is_stable_and_not_password_linked(self):
         id1, username1 = find_or_create_google_user("stable-google-sub", "Mahi")
         id2, username2 = find_or_create_google_user("stable-google-sub", "Changed name")
