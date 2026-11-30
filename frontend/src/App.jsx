@@ -1684,7 +1684,68 @@ function AuthPage({ onLogin, notice }) {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [googleClientId, setGoogleClientId] = useState("");
+  const [googleScriptError, setGoogleScriptError] = useState(false);
+  const googleButton = useRef(null);
+  const onLoginRef = useRef(onLogin);
+  onLoginRef.current = onLogin;
   const signup = mode === "signup";
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/google/config")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((config) => {
+        if (active && config?.enabled) setGoogleClientId(config.client_id);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!googleClientId || !googleButton.current) return;
+    let active = true;
+    const render = () => {
+      if (!active || !window.google?.accounts?.id || !googleButton.current) return;
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: async ({ credential }) => {
+          if (!active || !credential) return;
+          setLoading(true);
+          setError("");
+          try {
+            const data = await postJson("/api/auth/google", { credential });
+            if (active) onLoginRef.current(data.username);
+          } catch (err) {
+            if (active) setError(err.message);
+          } finally {
+            if (active) setLoading(false);
+          }
+        },
+      });
+      googleButton.current.replaceChildren();
+      window.google.accounts.id.renderButton(googleButton.current, {
+        theme: "outline", size: "large", text: "continue_with", width: 280,
+      });
+    };
+    let script = document.querySelector('script[data-localmind-google]');
+    if (!script) {
+      script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.dataset.localmindGoogle = "true";
+      document.head.appendChild(script);
+    }
+    script.addEventListener("load", render);
+    const failed = () => { if (active) setGoogleScriptError(true); };
+    script.addEventListener("error", failed);
+    render();
+    return () => {
+      active = false;
+      script.removeEventListener("load", render);
+      script.removeEventListener("error", failed);
+    };
+  }, [googleClientId]);
 
   async function submit(e) {
     e.preventDefault();
@@ -1796,6 +1857,13 @@ function AuthPage({ onLogin, notice }) {
         <button className="login-button" type="submit" disabled={loading}>
           {loading ? "Please wait" : signup ? "Create account" : "Log in"}
         </button>
+        {googleClientId && (
+          <div className="google-auth">
+            <span>or continue online with</span>
+            <div ref={googleButton} aria-label="Continue with Google" />
+            {googleScriptError && <small>Google sign-in needs an internet connection. Use your local account offline.</small>}
+          </div>
+        )}
         <div className="auth-switch">
           {signup ? "Already have an account?" : "New to LocalMind AI?"}
           <button type="button" onClick={switchMode}>

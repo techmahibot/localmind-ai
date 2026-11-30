@@ -142,6 +142,12 @@ uvicorn main:app --host 0.0.0.0 --port 8000
 
 Open the app and choose **Sign up** to create the first account. Local accounts are stored in `backend/localmind.db`, which is excluded from Git. Set `LOCALMIND_SESSION_SECRET` to a long random value if you want browser sessions to survive backend restarts. Each browser keeps its own chat history. LAN traffic uses plain HTTP by default, so use HTTPS if the network is not trusted.
 
+### Optional Google sign-in (online only)
+
+Create a Google Auth Platform **Web application** client ID and add the app's exact origin (for example `http://localhost:5173` for Vite, `http://localhost:8000` for the built app, and your HTTPS deployment origin) under **Authorized JavaScript origins**. Set `GOOGLE_CLIENT_ID` to that client ID in the backend environment, then restart the backend. The sign-in button appears on both sign-up and login screens only when configured. The browser obtains a Google ID token and the backend verifies its signature, audience and expiry before issuing the normal LocalMind session cookie. Google accounts are identified by Google's stable subject ID and are kept separate from existing password accounts; matching names or emails do not automatically link accounts. Install the updated `backend/requirements.txt` before using this option.
+
+**Google sign-in needs internet access** to Google's identity service. For the disconnected-network requirement, leave `GOOGLE_CLIENT_ID` unset and use the existing local username/password sign-up. Never put a Google client secret in the frontend or repository; this flow uses only the public Web client ID.
+
 ### Hosted demo on Vercel
 
 Vercel cannot call Ollama on your computer through `127.0.0.1`, and its filesystem cannot persist a local SQLite database. To run an **internet-hosted demo**, connect a PostgreSQL database (for example, a Neon Postgres integration from the Vercel Marketplace) to this Vercel project. It should provide `DATABASE_URL`. Then configure these Production environment variables and redeploy:

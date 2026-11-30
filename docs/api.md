@@ -10,6 +10,8 @@ Base path: `/api`. The React frontend and API should use the same origin. All ro
 | `POST /auth/login` | Same fields as sign-up | 200, `{"username":"Mahi"}`; sets session cookie | 401 wrong credentials, 503 storage/secret unavailable |
 | `GET /auth/me` | None | 200, `{"username":"Mahi"}` | 401 no/expired session, 503 storage unavailable |
 | `POST /auth/logout` | None | 200, `{"ok":true}`; clears cookie | 401 no/expired session |
+| `GET /auth/google/config` | None | 200, `{"enabled":false,"client_id":""}` when not configured; returns the public Web client ID when enabled | Public; Google sign-in requires internet |
+| `POST /auth/google` | `{"credential":"Google ID token"}` | 200, `{"username":"..."}`; sets the same session cookie | 401 invalid/unverified ID token, 503 unavailable configuration or verification |
 
 Usernames are 3–30 ASCII letters, numbers, or underscores and are matched without case sensitivity. Passwords must be 10–128 characters. Sessions last 12 hours.
 
