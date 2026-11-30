@@ -8,6 +8,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, Response, Uploa
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from grammer import improve_text
@@ -41,6 +42,7 @@ from auth import (
     database_ready,
     find_user,
     find_user_by_id,
+    find_or_create_google_user,
     register,
     session_secret,
     session_user_id,
@@ -186,6 +188,8 @@ async def require_login(request: Request, call_next):
         "/api/health",
         "/api/auth/login",
         "/api/auth/signup",
+        "/api/auth/google/config",
+        "/api/auth/google",
     ):
         try:
             user_id = session_user_id(
@@ -265,6 +269,49 @@ async def login(credentials: LoginRequest, response: Response):
     set_session(response, user[0])
 
     return {"username": user[1]}
+
+
+@app.get("/api/auth/google/config")
+async def google_config():
+    client_id = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+    return {"enabled": bool(client_id), "client_id": client_id}
+
+
+class GoogleCredential(BaseModel):
+    credential: str = Field(min_length=1, max_length=8192)
+
+
+@app.post("/api/auth/google")
+async def google_login(request: GoogleCredential, response: Response):
+    client_id = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+    if not client_id:
+        raise HTTPException(503, "Google sign-in is not configured.")
+    try:
+        from google.auth.transport import requests as google_requests
+        from google.oauth2 import id_token
+    except ImportError:
+        raise HTTPException(503, "Google sign-in dependency is unavailable.")
+    try:
+        claims = await run_in_threadpool(
+            id_token.verify_oauth2_token,
+            request.credential, google_requests.Request(), client_id,
+        )
+    except ValueError:
+        raise HTTPException(401, "Invalid or expired Google credential.")
+    except Exception:
+        raise HTTPException(503, "Google verification is temporarily unavailable.")
+    subject = claims.get("sub")
+    if not isinstance(subject, str) or not subject or claims.get("email_verified") is not True:
+        raise HTTPException(401, "Google account has no verified email.")
+    try:
+        session_secret()
+        user_id, username = find_or_create_google_user(subject, claims.get("given_name") or "")
+        set_session(response, user_id)
+    except ValueError:
+        raise HTTPException(401, "Invalid Google account identifier.")
+    except (AuthConfigurationError, *DATABASE_ERRORS):
+        raise HTTPException(503, "Account storage is temporarily unavailable.")
+    return {"username": username}
 
 
 @app.get("/api/auth/me")

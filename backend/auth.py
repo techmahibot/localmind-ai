@@ -190,6 +190,49 @@ def find_user_by_id(user_id):
         ).fetchone()
 
 
+def find_or_create_google_user(subject, given_name=""):
+    """Keep Google identities separate from password accounts; never link by email."""
+    if not subject or len(subject) > 255:
+        raise ValueError("Invalid Google account identifier.")
+    digest = hashlib.sha256(subject.encode("utf-8")).hexdigest()
+    base = re.sub(r"[^A-Za-z0-9_]", "", given_name)[:18] or "google"
+    username = f"{base}_{digest[:8]}"
+    with connection() as (conn, postgres):
+        ensure_users_table(conn, postgres)
+        marker = "%s" if postgres else "?"
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS localmind_google_accounts ("
+            f"google_sub TEXT PRIMARY KEY, user_id {'BIGINT' if postgres else 'INTEGER'} "
+            "NOT NULL UNIQUE REFERENCES localmind_users(id))"
+        )
+        row = conn.execute(
+            f"SELECT u.id, u.username FROM localmind_google_accounts g "
+            f"JOIN localmind_users u ON u.id = g.user_id WHERE g.google_sub = {marker}",
+            (subject,),
+        ).fetchone()
+        if row:
+            return row[0], row[1]
+        # This is not a usable password hash: Google users cannot sign in by password.
+        unusable_password = "google_only$" + secrets.token_hex(32)
+        if postgres:
+            row = conn.execute(
+                "INSERT INTO localmind_users (username, username_key, password_hash) "
+                "VALUES (%s, %s, %s) RETURNING id",
+                (username, username.lower(), unusable_password),
+            ).fetchone()
+            user_id = row[0]
+        else:
+            user_id = conn.execute(
+                "INSERT INTO localmind_users (username, username_key, password_hash) "
+                "VALUES (?, ?, ?)", (username, username.lower(), unusable_password),
+            ).lastrowid
+        conn.execute(
+            f"INSERT INTO localmind_google_accounts (google_sub, user_id) "
+            f"VALUES ({marker}, {marker})", (subject, user_id),
+        )
+        return user_id, username
+
+
 def create_session(user_id):
     message = f"{user_id}.{int(time.time())}"
     signature = hmac.new(session_secret().encode(), message.encode(), hashlib.sha256).hexdigest()
