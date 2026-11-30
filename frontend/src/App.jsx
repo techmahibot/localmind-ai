@@ -1596,7 +1596,7 @@ const FEATURES = [
   { tab: "chat", icon: "chat", title: "Chat", text: "Ask the model anything. Replies stream in word by word, and every chat is saved to your account." },
   { tab: "documents", icon: "doc", title: "Documents", text: "Upload a PDF or Word file and ask questions. Each answer shows the pages it came from." },
   { tab: "summarize", icon: "list", title: "Summarize", text: "Turn long text or a whole file into a short summary, in sections if it is very long." },
-  { tab: "improve", icon: "pencil", title: "Improve text", text: "Fix grammar, change the tone, or tidy the structure, then compare with the original and download as Word." },
+  { tab: "improve", icon: "pencil", title: "Improve", text: "Fix grammar, change the tone, or tidy the structure, then compare with the original and download as Word." },
 ];
 
 const STACK = ["React and Vite", "FastAPI (Python)", "Ollama", "SQLite or PostgreSQL", "pypdf and python-docx"];
