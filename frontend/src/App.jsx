@@ -1672,7 +1672,7 @@ const TABS = [
   { id: "chat", label: "Chat", icon: "chat", Panel: ChatPanel },
   { id: "documents", label: "Documents", icon: "doc", Panel: DocumentsPanel },
   { id: "summarize", label: "Summarize", icon: "list", Panel: SummarizePanel },
-  { id: "improve", label: "Improve txt", icon: "pencil", Panel: ImprovePanel },
+  { id: "improve", label: "Improve", icon: "pencil", Panel: ImprovePanel },
   { id: "project", label: "Project", icon: "info", Panel: ProjectPanel },
 ];
 
